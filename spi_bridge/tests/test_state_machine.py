@@ -88,7 +88,7 @@ class TestLockScreenVersion(unittest.TestCase):
             with patch.object(kyphone_os, 'push_screen') as ps:
                 kyphone_os.push_lock()
             wire = _wire(ps)
-            self.assertRegex(wire, r'\|- THICH NHAT HANH\|' + re.escape(version.VERSION) + r'\|\*\|8\|\d$')
+            self.assertRegex(wire, r'\|- THICH NHAT HANH\|' + re.escape(version.VERSION) + r'\|\*\|8\|\d\|')
             self.assertLessEqual(len(wire), kyphone_os.MAX_COMMAND_CHARS, i)
 
 
@@ -114,7 +114,7 @@ class TestActivityMark(unittest.TestCase):
     def lock_tail(self):
         with patch.object(kyphone_os, 'push_screen') as ps:
             kyphone_os.push_lock()
-        return _wire(ps).split('|')[-3:-1]                                        # [mark, light]
+        return _wire(ps).split('|')[6:8]                                          # [mark, light]
 
     def setUp(self):
         reset_state(screen='lock', messages=[], calls=[], light=0, activity_mark=True)
@@ -176,7 +176,7 @@ class TestActivityMark(unittest.TestCase):
                 patch.object(kyphone_os, 'push_screen') as ps:
             kyphone_os.modem_sms_loop()
         self.assertTrue(_wire(ps).startswith('LOCK|'))
-        self.assertEqual(_wire(ps).split('|')[-3], '*')
+        self.assertEqual(_wire(ps).split('|')[6], '*')
 
 
 class TestSavingSafely(unittest.TestCase):
@@ -3126,7 +3126,7 @@ class TestDataDirOverride(unittest.TestCase):
             for src in ([os.path.join(here, 'kyphone_os.py'), os.path.join(here, 'version.py'),
                          os.path.join(here, 'network_control.py'), os.path.join(here, 'modem.py'),
                          os.path.join(here, 'upload_server.py'), os.path.join(here, 'emoji_table.py'),
-                         os.path.join(here, 'cat_poses.py')]
+                         os.path.join(here, 'cat_poses.py'), os.path.join(here, 'weather.py')]
                         + glob.glob(os.path.join(here, 'reader_*.py')) + glob.glob(os.path.join(here, 'music_*.py'))):
                 shutil.copy(src, os.path.join(tmp, 'spi_bridge', os.path.basename(src)))      # the module and what it imports
             for unset in (None, ''):                  # an empty value means "not set"
@@ -3734,7 +3734,7 @@ class TestSettingsScreen(SettingsBase):
         reset_state(screen='lock', light=6, messages=[], calls=[])
         with patch.object(kyphone_os, 'push_screen') as ps:
             kyphone_os.push_lock()
-        self.assertEqual(_wire(ps).split('|')[-2], '6')
+        self.assertEqual(_wire(ps).split('|')[7], '6')
 
     def test_esc_returns_home_on_settings(self):
         reset_state(screen='home', home_index=kyphone_os.HOME_MENU.index('SETTINGS'))

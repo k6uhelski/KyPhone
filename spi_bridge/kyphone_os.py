@@ -50,6 +50,7 @@ import upload_server
 import version
 import emoji_table
 import cat_poses
+import weather
 
 VERSION = version.VERSION
 
@@ -242,6 +243,7 @@ def contact_index_for(number):
 MESSAGES_FILE = os.path.join(DATA_DIR, 'messages.json')     # DATA_DIR is defined with the contacts path above
 CALLS_FILE    = os.path.join(DATA_DIR, 'calls.json')        # the call log
 SETTINGS_FILE = os.path.join(DATA_DIR, 'settings.json')     # the phone's own settings (screen light, activity mark)
+WEATHER_FILE  = os.path.join(DATA_DIR, 'weather.json')      # the last weather reading (weather.py), kept across restarts
 LIGHT_LEVELS  = 8                                            # screen light steps; 0 = off
 
 # --- Reader (books) ---
@@ -426,6 +428,7 @@ state = {
     'light_lit':      False,        # the light is on right now (it goes off LIGHT_IDLE_SECONDS after the last key)
     'last_key_at':    0.0,
     'locked_from':    None,
+    'weather':        None,         # the last reading (weather.fetch), shown on the lock screen
     'signal_bars':    0,            # 0-4 from the modem's signal strength (signal_bars_for); 0 = no modem or network         # the screen auto-lock left (the next key returns there); None = unlock to home
     'activity_mark':  True,         # a * by the lock screen's clock for an unread text or an unseen missed call
     'settings_wifi':  None,         # network_control.WifiStatus, refreshed when SETTINGS opens or a connect succeeds
@@ -962,7 +965,10 @@ def push_lock():
     with state['lock']:
         light = state['light']
     pose  = cat_poses.pose_for(now.hour)      # the cat in the corner changes through the day (tools/make_cats.py)
-    tail  = f"|{VERSION}|{mark}|{light}|{pose}"
+    with state['lock']:
+        reading = state['weather']
+    wx    = weather.lock_field(reading, time.time())    # '' = no weather line
+    tail  = f"|{VERSION}|{mark}|{light}|{pose}|{wx}"
     max_quote = PAYLOAD_BYTES - 3 - len("LOCK|") - len(time_str) - len(date_str) - len("- THICH NHAT HANH") - len(tail) - 4
     push_screen(f"LOCK|{time_str}|{date_str}|{quote[:max_quote]}|- THICH NHAT HANH{tail}")
 
@@ -4426,6 +4432,45 @@ def modem_sms_loop():
         time.sleep(SMS_POLL_INTERVAL)
 
 
+def load_weather():
+    """The last weather reading, kept across a restart (it is shown with its age, and dropped once too old)."""
+    reading = _read_json(WEATHER_FILE, None)
+    with state['lock']:
+        state['weather'] = reading if weather.valid(reading) else None
+
+
+def _weather_once():
+    """Take one reading if the phone is on Wi-Fi (never over the SIM's data: Kyle, 2026-10-29). True if it got one."""
+    status = netctl.wifi_status()
+    if not (status and status.connected):
+        return False
+    reading = weather.fetch(weather.HOME['lat'], weather.HOME['lon'])
+    if reading is None:
+        return False
+    with state['lock']:
+        state['weather'] = reading
+        on_lock = state['screen'] == 'lock'
+    try:
+        _write_json(WEATHER_FILE, reading)
+    except OSError as e:
+        print(f"Warning: could not save the weather: {e}")
+    print("[weather]")                             # (not the reading: the log stays plain)
+    if on_lock:
+        push_lock()
+    return True
+
+
+def weather_loop():
+    """A reading every weather.EVERY seconds while on Wi-Fi, a retry after weather.RETRY otherwise. Never dies."""
+    while state['running']:
+        try:
+            ok = _weather_once()
+        except Exception as e:
+            print(f"Warning: weather failed: {e}")
+            ok = False
+        time.sleep(weather.EVERY if ok else weather.RETRY)
+
+
 def _receive_text(msg):
     """One text from the modem into the message list, and the screen redrawn if it shows it."""
     peer = resolve_peer(msg['sender'])            # takes the lock itself, so first
@@ -4459,6 +4504,7 @@ def main():
     load_calls()
     load_settings()
     load_notes()
+    load_weather()
     _init_modem()
 
     threading.Thread(target=clock_loop,      daemon=True).start()
@@ -4466,6 +4512,7 @@ def main():
     threading.Thread(target=call_timer_loop, daemon=True).start()
     threading.Thread(target=music_tick_loop, daemon=True).start()
     threading.Thread(target=light_loop,      daemon=True).start()
+    threading.Thread(target=weather_loop,    daemon=True).start()
 
     if not SIM_MODE:
         threading.Thread(target=_spi_sender_loop, daemon=True).start()

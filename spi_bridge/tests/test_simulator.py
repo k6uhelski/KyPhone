@@ -729,6 +729,20 @@ class MusicPixels(unittest.TestCase):
                         if (self.px(x0 + x, y0 + y) == BLACK) != ink:
                             self.fail('%s runs into the %s cat' % (quote[:30], name))
 
+    def test_the_weather_line_shows_under_the_date_only_when_there_is_a_reading(self):
+        def band():                                   # the weather line's band, clear of the date above and quote below
+            return sum(1 for y in range(258, 278) for x in range(0, 600) if self.px(x, y) == BLACK)
+        lock = 'LOCK|8:45 AM|THURSDAY, OCTOBER 29|Smile.|- THICH NHAT HANH|0.10.0||0|2|%s'
+        self.draw(lock % '')
+        self.assertEqual(band(), 0)                                                         # no reading: no line
+        self.draw(lock % '\xb7'.join(['52', 'CLOUDY', '66', '50', '0']))
+        fresh = band()
+        self.assertGreater(fresh, 100)
+        self.draw(lock % '\xb7'.join(['52', 'CLOUDY', '66', '50', '3']))
+        self.assertNotEqual(band(), fresh)                                                  # "3 HR AGO" instead of H/L
+        self.draw(lock % 'garbled')
+        self.assertEqual(band(), 0)
+
     def test_the_cats_are_up_to_date_with_the_generator(self):
         import make_cats
         self.assertEqual(make_cats.main(['--check']), 0)

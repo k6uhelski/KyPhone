@@ -17,6 +17,9 @@ import emoji_table
 import cat_poses
 import reader_layout as rl
 from reader_fonts import FONTS as READER_FONTS
+from lock_fonts import FONTS as LOCK_FONTS
+
+SEP = '\xb7'          # the wire's sub-field separator
 
 WHITE = (255, 255, 255)
 BLACK = (0, 0, 0)
@@ -268,16 +271,12 @@ class Simulator:
     # ── OS 0.1 Screen Renderers ───────────────────────────────────────
 
     def _draw_lock(self, data):
-        # data = "time_str|date_str|quote|attribution|version|mark|light|pose"  mark '*' = new activity; light is for
-        # the panel's front light only (nothing to draw); pose = which cat (cat_poses.py), none = asleep
-        parts = data.split('|')
-        time_str = parts[0] if len(parts) > 0 else ''
-        date_str = parts[1] if len(parts) > 1 else ''
-        quote    = parts[2] if len(parts) > 2 else ''
-        attr     = parts[3] if len(parts) > 3 else ''
-        version  = parts[4] if len(parts) > 4 else ''
-        mark     = parts[5] if len(parts) > 5 else ''
-        pose     = int(parts[7]) if len(parts) > 7 and parts[7].isdigit() else 0
+        # data = "time|date|quote|attribution|version|mark|light|pose|weather"  mark '*' = new activity; light is for
+        # the panel's front light only (nothing to draw); pose = which cat (cat_poses.py), none = asleep; weather =
+        # "temp·sky·high·low·hours old" or empty. Drawn exactly as the firmware's render_lock (0.10.0 layout).
+        f = (data.split('|') + [''] * 9)[:9]
+        time_str, date_str, quote, attr, version, mark = f[0], f[1], f[2], f[3], f[4], f[5]
+        pose = int(f[7]) if f[7].isdigit() else 0
         if pose >= len(cat_poses.POSES):
             pose = 0
 
@@ -288,37 +287,93 @@ class Simulator:
         # The cat — bottom right, the pose for this part of the day: the firmware's own bitmap, pixel for pixel
         self._cat(pose, self.WIDTH - cat_poses.POSES[pose][2] - 6, self.HEIGHT - cat_poses.POSES[pose][3] - 6)
 
-        # Clock — textSize 8, centered, top:159
-        self._text_centered(time_str, 159, 8, clock=True)
+        # Clock — textSize 7, centered, top:160
+        self._text_centered(time_str, 160, 7, clock=True)
         if mark == '*':                                       # new activity: a small * just right of the clock
-            clock_w = len(time_str) * self._char_w(8)
-            self._text('*', (self.WIDTH + clock_w) // 2 + 8, 159, 4)
+            clock_w = len(time_str) * self._char_w(7)
+            self._text('*', (self.WIDTH + clock_w) // 2 + 8, 160, 4)
 
-        # Date — textSize 3, centered, top:243
-        self._text_centered(date_str, 243, 3)
+        # Date — FreeMono Bold 12pt, baseline 250
+        self._mono_line(date_str, 12, 250)
 
-        # Quote — textSize 3, centered, wrapped, top:356, line-height 34. A quote long enough that its attribution would
-        # reach the cat moves up by just that much (never above 290, clear of the date), as on the panel.
-        quote_y  = 356
-        margin   = 60
-        max_px   = self.WIDTH - margin * 2
-        lines    = self._wrap_lines(quote, 3, max_px)
-        line_h   = 34
-        attr_bottom = quote_y + len(lines) * line_h + 12 + 16
-        cat_top  = self.HEIGHT - cat_poses.POSES[pose][3] - 6
+        # Weather — FreeMono Bold 9pt, baseline 272
+        w = f[8].split(SEP)
+        if len(w) == 5 and w[0]:
+            hours = int(w[4]) if w[4].isdigit() else 0
+            if hours >= 1:
+                line = '%s%s %s %s %d HR AGO' % (w[0], self.DEG, w[1], self.DOT, hours)
+            else:
+                line = '%s%s %s %s H %s%s L %s%s' % (w[0], self.DEG, w[1], self.DOT, w[2], self.DEG, w[3], self.DEG)
+            self._mono_line(line, 9, 272)
+
+        # Quote — FreeMono Bold 12pt, wrapped to 34 columns, first baseline 330, moved up to clear the cat if need be
+        lines = self._lock_quote_lines(quote)
+        quote_y = 330
+        attr_bottom = quote_y + len(lines) * self.LOCK_QUOTE_LINE + 4 + 4
+        cat_top = self.HEIGHT - cat_poses.POSES[pose][3] - 6
         if attr_bottom > cat_top - 6:
-            quote_y = max(290, quote_y - (attr_bottom - (cat_top - 6)))
+            quote_y -= attr_bottom - (cat_top - 6)
+        quote_y = max(300, quote_y)
         for line in lines:
-            w    = len(line) * self._char_w(3)
-            x    = (self.WIDTH - w) // 2
-            self._text(line, x, quote_y, 3)
-            quote_y += line_h
+            self._mono_line(line, 12, quote_y)
+            quote_y += self.LOCK_QUOTE_LINE
 
-        # Attribution — textSize 2, centered, 12px below the quote block
+        # Attribution — FreeMono Bold 9pt, 4 px below the next line's baseline
         if attr:
-            w = len(attr) * self._char_w(2)
-            x = (self.WIDTH - w) // 2
-            self._text(attr, x, quote_y + 12, 2)
+            self._mono_line(attr, 9, quote_y + 4)
+
+    DEG, DOT = '\x01', '\x02'         # a degree sign and a middle dot inside a lock-screen line (drawn, not glyphs)
+    LOCK_QUOTE_COLS, LOCK_QUOTE_LINE = 34, 24
+
+    def _lock_quote_lines(self, text):
+        """The firmware's lock_quote() wrap: whole words, at most 34 characters a line (a longer word is cut)."""
+        lines, line = [], ''
+        for word in text.split(' '):
+            if not word:
+                continue
+            if line and len(line) + 1 + len(word) > self.LOCK_QUOTE_COLS:
+                lines.append(line)
+                line = ''
+            line = (line + ' ' if line else '') + word
+            line = line[:self.LOCK_QUOTE_COLS]
+        if line:
+            lines.append(line)
+        return lines
+
+    def _mono_line(self, text, points, baseline):
+        """One centred line in FreeMono Bold, as the firmware's lock_mono_line(): one cell per character."""
+        glyphs = LOCK_FONTS[points]['glyphs']
+        cell = glyphs[ord('M')][2]
+        x = (self.WIDTH - len(text) * cell) // 2
+        for ch in text:
+            if ch == self.DEG:
+                self._gfx_circle(x + 3, baseline - 10, 2)
+            elif ch == self.DOT:
+                pygame.draw.rect(self._surface, BLACK, (x + cell // 2 - 1, baseline - 6, 3, 3))
+            elif ord(ch) in glyphs:
+                w, h, _xa, xo, yo, bits = glyphs[ord(ch)]
+                data = bytes.fromhex(bits)
+                for i in range(w * h):
+                    if data[i // 8] >> (7 - i % 8) & 1:
+                        self._surface.set_at((x + xo + i % w, baseline + yo + i // w), BLACK)
+            x += cell
+
+    def _gfx_circle(self, x0, y0, r):
+        """Adafruit GFX drawCircle, the same pixels."""
+        pts = [(x0, y0 + r), (x0, y0 - r), (x0 + r, y0), (x0 - r, y0)]
+        f, ddx, ddy, x, y = 1 - r, 1, -2 * r, 0, r
+        while x < y:
+            if f >= 0:
+                y -= 1
+                ddy += 2
+                f += ddy
+            x += 1
+            ddx += 2
+            f += ddx
+            pts += [(x0 + x, y0 + y), (x0 - x, y0 + y), (x0 + x, y0 - y), (x0 - x, y0 - y),
+                    (x0 + y, y0 + x), (x0 - y, y0 + x), (x0 + y, y0 - x), (x0 - y, y0 - x)]
+        for p in pts:
+            self._surface.set_at(p, BLACK)
 
     def _draw_home2(self, data):
         # data = "time_str|home_index|unread"

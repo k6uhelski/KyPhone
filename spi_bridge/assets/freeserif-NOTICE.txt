@@ -1,4 +1,6 @@
 The reader's book font is FreeSerif at 9, 12, 18 and 24 points.
+The lock screen's date, weather line and quote are FreeMono Bold at 9 and 12 points (FreeMonoBold9pt7b.h and
+FreeMonoBold12pt7b.h, from the same library and under the same terms and change as below).
 
 The four headers in spi_bridge/Inkplate_SPI_Peripheral/fonts/ (FreeSerif9pt7b.h, FreeSerif12pt7b.h,
 FreeSerif18pt7b.h, FreeSerif24pt7b.h) are copied from the Adafruit GFX Library

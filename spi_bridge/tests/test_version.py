@@ -56,7 +56,7 @@ class Everywhere(unittest.TestCase):
         src = read('spi_bridge', 'kyphone_os.py')
         self.assertIn('VERSION = version.VERSION', src)
         self.assertIn('KyPhone OS {VERSION}', src)
-        self.assertIn('tail  = f"|{VERSION}|{mark}|{light}|{pose}"', src)
+        self.assertIn('tail  = f"|{VERSION}|{mark}|{light}|{pose}|{wx}"', src)
         self.assertRegex(src, r'LOCK\|\{time_str\}\|\{date_str\}\|\{quote\[:max_quote\]\}\|- THICH NHAT HANH\{tail\}')
 
     def test_no_drawing_code_has_a_version_typed_in(self):
@@ -68,7 +68,7 @@ class Everywhere(unittest.TestCase):
         ino = read('spi_bridge', 'Inkplate_SPI_Peripheral', 'Inkplate_SPI_Peripheral.ino')
         self.assertIn('#include "version.h"', ino)
         self.assertIn('KyPhone firmware %s', ino)
-        self.assertIn('strcmp(version_buf, KYPHONE_VERSION) != 0', ino)
+        self.assertIn('strcmp(version, KYPHONE_VERSION) != 0', ino)
         self.assertIn('flash and deploy them together', ino)
 
 
