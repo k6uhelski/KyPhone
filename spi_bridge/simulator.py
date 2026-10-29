@@ -306,9 +306,9 @@ class Simulator:
                 line = '%s%s %s %s H %s%s L %s%s' % (w[0], self.DEG, w[1], self.DOT, w[2], self.DEG, w[3], self.DEG)
             self._mono_line(line, 9, 272)
 
-        # Quote — FreeMono Bold 12pt, wrapped to 34 columns, first baseline 342, moved up to clear the cat if need be
+        # Quote — FreeMono Bold 12pt, wrapped to 34 columns, first baseline 356, moved up to clear the cat if need be
         lines = self._lock_quote_lines(quote)
-        quote_y = 342
+        quote_y = 356
         attr_bottom = quote_y + len(lines) * self.LOCK_QUOTE_LINE + 4 + 4
         cat_top = self.HEIGHT - cat_poses.POSES[pose][3] - 6
         if attr_bottom > cat_top - 6:

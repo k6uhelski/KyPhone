@@ -6,6 +6,6 @@
 #ifndef KYPHONE_VERSION_H
 #define KYPHONE_VERSION_H
 
-#define KYPHONE_VERSION "0.10.1"
+#define KYPHONE_VERSION "0.10.2"
 
 #endif  // KYPHONE_VERSION_H

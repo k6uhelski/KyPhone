@@ -666,9 +666,9 @@ void render_lock(char* data) {
         lock_mono_line(line, &FreeMonoBold9pt7b, LOCK_CELL_9, 272);
     }
 
-    // Quote — FreeMono Bold 12pt, wrapped, first baseline 342; the attribution 28 px below the last line. A quote long
+    // Quote — FreeMono Bold 12pt, wrapped, first baseline 356; the attribution 28 px below the last line. A quote long
     // enough that its attribution would reach the cat moves up by just that much (never above baseline 300).
-    int quote_y = 342;
+    int quote_y = 356;
     int attr_bottom = lock_quote(quote, quote_y, false) + 4 + 4;
     int cat_top = 600 - ui_cat_h[pose] - 6;
     if (attr_bottom > cat_top - 6) quote_y -= attr_bottom - (cat_top - 6);
