@@ -7,7 +7,7 @@ each pose starts and its art. The Radxa picks the pose from the hour and sends i
 firmware and the emulator draw the same bitmap, so the cat looks identical on both. A pose is at most 4 lines and
 27 characters (it must clear the quote above it).
 
-Font: Courier Prime Bold at 20 px (12 px per character, lines 26 px apart, as the original cat), SIL Open Font
+Font: Courier Prime Bold at 16 px (10 px per character, lines 21 px apart: 80% of the original cat), SIL Open Font
 License 1.1 (see spi_bridge/assets/courierprime-NOTICE.txt), cut to black and white and emboldened by one pixel.
 
 Writes two files from that one source:
@@ -26,7 +26,7 @@ FONT = os.path.join(ROOT, 'assets', 'CourierPrime-Bold.ttf')
 HEADER = os.path.join(ROOT, 'Inkplate_SPI_Peripheral', 'ui_cats.h')
 TABLE = os.path.join(ROOT, 'cat_poses.py')
 
-FONT_PX, ADVANCE, LINE_H = 20, 12, 26
+FONT_PX, ADVANCE, LINE_H = 16, 10, 21    # 80% of the original cat's 20 px / 12 / 26 (Kyle, 2026-10-29)
 INK_BELOW = 230          # an anti-aliased pixel darker than this is ink (with the 1 px bold, the original cat's weight)
 MAX_LINES, MAX_CHARS = 4, 27
 
