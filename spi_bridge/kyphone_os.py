@@ -28,6 +28,7 @@ import re
 import sys
 import time
 import json
+import subprocess
 import threading
 import functools
 from datetime import datetime, timedelta
@@ -1451,6 +1452,10 @@ def handle_key(keycode):
     elif keycode.startswith('CHAR:') and not can_draw(keycode[5:]):
         return    # the panel cannot draw it (or it is a field separator): ignored, silently
 
+    if keycode == 'KEY_POWER':
+        _power_off(screen)
+        return
+
     if keycode in ('KEY_HOME', 'KEY_LOCK'):
         _home_or_lock(keycode, screen)
         return
@@ -1548,6 +1553,38 @@ def handle_key(keycode):
                 target = state['stub_return']
                 state['screen'] = target
             _push_for_screen(target)
+
+
+POWER_OFF_DRAW_SECONDS = 3      # time for the "off" screen to reach the panel before the power goes
+
+
+def _power_off(screen):
+    """The red 0 key held (input_handler.HOLD_KEYS; Kyle, 2026-11-23): save what is open, leave a screen that says the
+    phone is off and how to turn it on (the e-ink keeps it with no power), then shut the small computer down. A call
+    owns the screen, so it is ignored during one, like the coloured buttons. In the emulator nothing shuts down."""
+    if screen in ('outgoing', 'incoming', 'in_call'):
+        return
+    if screen == 'note':
+        _close_note()                                       # saves it, as leaving a note always does
+    elif screen == 'upload':
+        _stop_upload()
+    if _music is not None:
+        _save_listening()                                   # LISTEN offers RESUME after the next start
+    with state['lock']:
+        state['screen']      = 'stub'
+        state['stub_key']    = 'POWER_OFF'
+        state['stub_text']   = ('KYPHONE IS OFF', 'TO TURN IT ON, UNPLUG ITS POWER AND PLUG IT BACK IN.')
+        state['stub_return'] = 'lock'
+        state['locked_from'] = None
+    push_stub()
+    print("[power] turning off")
+    if SIM_MODE:
+        return
+
+    def work():
+        time.sleep(POWER_OFF_DRAW_SECONDS)
+        subprocess.run(['systemctl', 'poweroff'], check=False)
+    _run_async(work)
 
 
 def _home_or_lock(keycode, screen):

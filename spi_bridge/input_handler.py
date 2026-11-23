@@ -7,6 +7,7 @@ for every key press. Runs in a daemon thread so it doesn't block the app.
 Keycodes sent to on_key():
   Navigation : KEY_UP / KEY_DOWN / KEY_LEFT / KEY_RIGHT / KEY_ENTER /
                KEY_BACKSPACE / KEY_ESC / KEY_TAB, and from the coloured buttons KEY_HOME / KEY_LOCK
+  Power      : KEY_POWER, once the red 0 key has been held for HOLD_SECONDS (a tap still types 0)
   Printable  : CHAR:<character>   e.g. CHAR:a  CHAR:+  CHAR:
 
 Install dependency on Radxa:
@@ -34,6 +35,38 @@ BUTTON_KEYS = {
     'KEY_LEFTMETA': 'KEY_ESC',      # triangle
     'KEY_BACK':     'KEY_LOCK',     # cross
 }
+
+# Keys that mean something more when held: the keycode -> what is sent once it has been held for HOLD_SECONDS
+# (Kyle, 2026-11-23: holding the red 0 key turns the phone off). The press itself still does what it always did.
+HOLD_KEYS = {
+    'KEY_0': 'KEY_POWER',
+}
+HOLD_SECONDS = 3.0
+
+
+class HoldWatcher:
+    """Calls on_key(HOLD_KEYS[key]) once a hold key has been down for `seconds` without being released."""
+
+    def __init__(self, on_key, seconds=HOLD_SECONDS, timer=threading.Timer):
+        self.on_key, self.seconds, self._timer = on_key, seconds, timer
+        self._pending = {}
+
+    def down(self, keycode):
+        if keycode in HOLD_KEYS and keycode not in self._pending:
+            t = self._timer(self.seconds, self._fire, args=(keycode,))
+            t.daemon = True
+            self._pending[keycode] = t
+            t.start()
+
+    def up(self, keycode):
+        t = self._pending.pop(keycode, None)
+        if t is not None:
+            t.cancel()
+
+    def _fire(self, keycode):
+        if self._pending.pop(keycode, None) is not None:
+            self.on_key(HOLD_KEYS[keycode])
+
 
 # Unshifted punctuation / special chars
 _CHAR_UNSHIFT = {
@@ -134,6 +167,7 @@ class KeyboardHandler:
                 print(f"[keyboard] Grab failed ({e}), reading anyway.")
 
             shift_held = False
+            holds = HoldWatcher(self.on_key)
             try:
                 for event in device.read_loop():
                     if event.type != ecodes.EV_KEY:
@@ -148,7 +182,10 @@ class KeyboardHandler:
                         shift_held = (key_event.keystate != key_event.key_up)
                         continue
 
+                    if key_event.keystate == key_event.key_up:
+                        holds.up(keycode)
                     if key_event.keystate == key_event.key_down:
+                        holds.down(keycode)
                         if keycode in BUTTON_KEYS:
                             self.on_key(BUTTON_KEYS[keycode])
                         elif keycode in NAV_KEYS:
