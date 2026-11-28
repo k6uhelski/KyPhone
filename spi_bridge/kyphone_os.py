@@ -278,7 +278,10 @@ _MUSIC_CLOCK      = time.monotonic
 
 # --- Lock Screen Quotes ---
 # Matches the fixed list in the OS 0.2 design prototype. Quotes cycle each
-# time the device returns to lock.
+# time the device returns to lock. SHOW_QUOTE = False sends none (Kyle, 2026-11-28: "remove the Thich Nhat Hanh
+# quotes for now"); the list stays for when they come back.
+SHOW_QUOTE = False
+QUOTE_BY   = "- THICH NHAT HANH"
 QUOTES = [
     "Smile, breathe, and go slowly.",
     "Because you are alive, everything is possible.",
@@ -960,7 +963,7 @@ def push_lock():
     now = datetime.now()
     time_str = now.strftime("%-I:%M %p")
     date_str = now.strftime("%A, %B %-d").upper()
-    quote = QUOTES[state['quote_index'] % len(QUOTES)]
+    quote, by = (QUOTES[state['quote_index'] % len(QUOTES)], QUOTE_BY) if SHOW_QUOTE else ('', '')
     # Truncate quote to fit within PAYLOAD_BYTES (prefix + separators ≈ 30 chars overhead)
     mark  = '*' if _new_activity() else ''
     with state['lock']:
@@ -970,8 +973,8 @@ def push_lock():
         reading = state['weather']
     wx    = weather.lock_field(reading, time.time())    # '' = no weather line
     tail  = f"|{VERSION}|{mark}|{light}|{pose}|{wx}"
-    max_quote = PAYLOAD_BYTES - 3 - len("LOCK|") - len(time_str) - len(date_str) - len("- THICH NHAT HANH") - len(tail) - 4
-    push_screen(f"LOCK|{time_str}|{date_str}|{quote[:max_quote]}|- THICH NHAT HANH{tail}")
+    max_quote = PAYLOAD_BYTES - 3 - len("LOCK|") - len(time_str) - len(date_str) - len(by) - len(tail) - 4
+    push_screen(f"LOCK|{time_str}|{date_str}|{quote[:max_quote]}|{by}{tail}")
 
 
 def _new_activity():

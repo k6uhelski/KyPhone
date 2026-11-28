@@ -85,11 +85,20 @@ class TestLockScreenVersion(unittest.TestCase):
         for i in range(len(kyphone_os.QUOTES)):
             reset_state(screen='lock', quote_index=i, messages=[], calls=[], light=8, activity_mark=True)
             kyphone_os.state['messages'] = [_inbound(read=False)]                 # the longest tail: '*' and 8
-            with patch.object(kyphone_os, 'push_screen') as ps:
-                kyphone_os.push_lock()
+            with patch.object(kyphone_os, 'push_screen') as ps, patch.object(kyphone_os, 'SHOW_QUOTE', True):
+                kyphone_os.push_lock()                                          # (with the quotes, for when they return)
             wire = _wire(ps)
             self.assertRegex(wire, r'\|- THICH NHAT HANH\|' + re.escape(version.VERSION) + r'\|\*\|8\|\d\|')
             self.assertLessEqual(len(wire), kyphone_os.MAX_COMMAND_CHARS, i)
+
+    def test_for_now_the_lock_screen_has_no_quote(self):
+        # Kyle, 2026-11-28: "remove the Thich Nhat Hanh quotes for now": no quote and no attribution are sent.
+        reset_state(screen='lock', messages=[], calls=[])
+        with patch.object(kyphone_os, 'push_screen') as ps:
+            kyphone_os.push_lock()
+        fields = _wire(ps).split('|')
+        self.assertEqual(fields[3:5], ['', ''])
+        self.assertNotIn('THICH', _wire(ps))
 
 
 class TestLockScreenCat(unittest.TestCase):
