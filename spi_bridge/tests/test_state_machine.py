@@ -119,6 +119,33 @@ class TestLockScreenCat(unittest.TestCase):
                          [0, 0, 1, 1, 2, 4, 4, 5, 6, 7, 7])
 
 
+class TestDemoBlinkingMark(unittest.TestCase):
+    """For filming: KYPHONE_DEMO_BLINK_MARK=<seconds> blinks the lock screen's * (off on a normal phone)."""
+
+    def test_off_unless_switched_on(self):
+        self.assertEqual(kyphone_os.DEMO_BLINK_MARK, 0)
+        reset_state(screen='lock', messages=[_inbound(read=False)], calls=[], activity_mark=True)
+        with patch.object(kyphone_os, 'push_screen') as ps, patch.object(kyphone_os.time, 'sleep') as nap:
+            kyphone_os.mark_blink_loop()                                    # returns at once: nothing to do
+        ps.assert_not_called()
+        nap.assert_not_called()
+
+    def test_the_mark_goes_off_and_on_every_interval_while_there_is_news(self):
+        reset_state(screen='lock', messages=[_inbound(read=False)], calls=[], activity_mark=True)
+        self.addCleanup(kyphone_os._mark_blink.__setitem__, 'hidden', False)
+        naps = []
+
+        def nap(seconds):
+            naps.append(seconds)
+            if len(naps) > 3:
+                kyphone_os.state['running'] = False
+        with patch.object(kyphone_os, 'DEMO_BLINK_MARK', 2.0), patch.object(kyphone_os.time, 'sleep', nap), \
+                patch.object(kyphone_os, 'push_screen') as ps:
+            kyphone_os.mark_blink_loop()
+        self.assertEqual(naps[:3], [2.0, 2.0, 2.0])
+        self.assertEqual([c[0][0].split('|')[6] for c in ps.call_args_list], ['', '*', '', '*'])
+
+
 class TestActivityMark(unittest.TestCase):
     def lock_tail(self):
         with patch.object(kyphone_os, 'push_screen') as ps:

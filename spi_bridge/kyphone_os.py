@@ -965,7 +965,9 @@ def push_lock():
     date_str = now.strftime("%A, %B %-d").upper()
     quote, by = (QUOTES[state['quote_index'] % len(QUOTES)], QUOTE_BY) if SHOW_QUOTE else ('', '')
     # Truncate quote to fit within PAYLOAD_BYTES (prefix + separators ≈ 30 chars overhead)
-    mark  = '*' if _new_activity() else ''
+    with state['lock']:
+        hidden = _mark_blink['hidden']
+    mark  = '*' if _new_activity() and not hidden else ''
     with state['lock']:
         light = state['light']
     pose  = cat_poses.pose_for(now.hour)      # the cat in the corner changes through the day (tools/make_cats.py)
@@ -975,6 +977,27 @@ def push_lock():
     tail  = f"|{VERSION}|{mark}|{light}|{pose}|{wx}"
     max_quote = PAYLOAD_BYTES - 3 - len("LOCK|") - len(time_str) - len(date_str) - len(by) - len(tail) - 4
     push_screen(f"LOCK|{time_str}|{date_str}|{quote[:max_quote]}|{by}{tail}")
+
+
+# For filming only (Kyle, 2026-11-28): KYPHONE_DEMO_BLINK_MARK=<seconds> makes the lock screen's * blink, on and off
+# every that many seconds, while there is new activity. Unset (the normal phone): the * just shows.
+DEMO_BLINK_MARK = float(os.environ.get('KYPHONE_DEMO_BLINK_MARK') or 0)
+_mark_blink = {'hidden': False}
+
+
+def mark_blink_loop():
+    """Redraws the lock screen every DEMO_BLINK_MARK seconds with the * alternately hidden and shown."""
+    while state['running'] and DEMO_BLINK_MARK > 0:
+        time.sleep(DEMO_BLINK_MARK)
+        with state['lock']:
+            on_lock = state['screen'] == 'lock'
+        if on_lock and _new_activity():
+            with state['lock']:
+                _mark_blink['hidden'] = not _mark_blink['hidden']
+            push_lock()
+        else:
+            with state['lock']:
+                _mark_blink['hidden'] = False
 
 
 def _new_activity():
@@ -4553,6 +4576,8 @@ def main():
     threading.Thread(target=music_tick_loop, daemon=True).start()
     threading.Thread(target=light_loop,      daemon=True).start()
     threading.Thread(target=weather_loop,    daemon=True).start()
+    if DEMO_BLINK_MARK > 0:
+        threading.Thread(target=mark_blink_loop, daemon=True).start()
 
     if not SIM_MODE:
         threading.Thread(target=_spi_sender_loop, daemon=True).start()
