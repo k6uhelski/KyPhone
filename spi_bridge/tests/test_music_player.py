@@ -425,7 +425,7 @@ class SessionWithSimPlayer(unittest.TestCase):
 
 class PhonePlayer(unittest.TestCase):
     def test_the_defaults_are_the_radxa_rock_3a_headphone_jack(self):
-        self.assertEqual(mp.audio_config({}), {'device': 'plughw:1,0', 'card': '1', 'path': 'HP', 'ceiling': ''})
+        self.assertEqual(mp.audio_config({}), {'device': 'plughw:CARD=rockchiprk809,DEV=0', 'card': 'rockchiprk809', 'path': 'HP', 'ceiling': ''})
 
     def test_the_environment_overrides_them(self):
         cfg = mp.audio_config({'KYPHONE_AUDIO_DEVICE': 'hw:0,0', 'KYPHONE_AUDIO_CARD': '0', 'KYPHONE_AUDIO_PATH': 'SPK',
@@ -433,9 +433,9 @@ class PhonePlayer(unittest.TestCase):
         self.assertEqual((cfg['device'], cfg['card'], cfg['path'], cfg['ceiling']), ('hw:0,0', '0', 'SPK', '60'))
 
     def test_mixer_commands_route_to_the_jack_and_optionally_cap_it(self):
-        self.assertEqual(mp.mixer_commands(mp.audio_config({})), [['amixer', '-q', '-c', '1', 'sset', 'Playback Path', 'HP']])
+        self.assertEqual(mp.mixer_commands(mp.audio_config({})), [['amixer', '-q', '-c', 'rockchiprk809', 'sset', 'Playback Path', 'HP']])
         self.assertEqual(mp.mixer_commands(mp.audio_config({'KYPHONE_AUDIO_PATH': '', 'KYPHONE_AUDIO_CEILING': '60'})),
-                         [['amixer', '-q', '-c', '1', 'sset', 'Headphone', '60%']])
+                         [['amixer', '-q', '-c', 'rockchiprk809', 'sset', 'Headphone', '60%']])
         self.assertEqual(mp.mixer_commands(mp.audio_config({'KYPHONE_AUDIO_PATH': ''})), [])
 
     def test_without_gstreamer_the_phone_player_says_so_instead_of_crashing(self):

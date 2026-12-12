@@ -659,8 +659,8 @@ class MusicPixels(unittest.TestCase):
 
     def test_a_long_title_wraps_to_at_most_three_lines_above_the_artist(self):
         self.draw(self.now(title='Word ' * 11))                                             # 55 characters
-        self.assertGreater(self.ink_in(20, 160, 580, 186), 20)                              # a third line
-        self.assertEqual(self.ink_in(0, 190, 600, 205), 0)                                  # and a gap before the artist
+        self.assertGreater(self.ink_in(20, 176, 580, 200), 20)                              # a third line (textSize 4)
+        self.assertEqual(self.ink_in(0, 205, 600, 218), 0)                                  # and a gap before the artist
 
     def test_a_short_title_uses_one_line(self):
         self.draw(self.now(title='Short'))
@@ -742,6 +742,25 @@ class MusicPixels(unittest.TestCase):
         self.assertNotEqual(band(), fresh)                                                  # "3 HR AGO" instead of H/L
         self.draw(lock % 'garbled')
         self.assertEqual(band(), 0)
+
+    def test_the_now_playing_cover_is_drawn_top_right_only_when_sent(self):
+        import cover_art
+        size, data = cover_art.SIZE, cover_art.COVERS[0][1]
+        x0, y0, per_row = 600 - 28 - size, 74, (size + 7) // 8
+        wanted = tuple(bool(data[y * per_row + x // 8] >> (7 - x % 8) & 1) for y in range(size) for x in range(size))
+        now = 'NOWPLAYING|P|Ahoy Hoy|Alexander Graham Bell|Field Notes|10|90|35|1/1|%s'
+        self.draw(now % '1')
+        self.assertEqual(tuple(self.px(x0 + x, y0 + y) == BLACK for y in range(size) for x in range(size)), wanted)
+        for none in ('0', '', '9', 'x'):                                                    # none, or not a cover we have
+            self.draw(now % none)
+            self.assertFalse(any(self.px(x0 + x, y0 + y) == BLACK for y in range(0, size, 3) for x in range(0, size, 3)))
+        self.assertEqual(cover_art.cover_for('Alexander Graham Bell'), 1)
+        self.assertEqual(cover_art.cover_for(' alexander graham bell '), 1)
+        self.assertEqual(cover_art.cover_for('Someone Else'), 0)
+
+    def test_the_covers_are_up_to_date_with_the_generator(self):
+        import make_covers
+        self.assertEqual(make_covers.main(['--check']), 0)
 
     def test_the_cats_are_up_to_date_with_the_generator(self):
         import make_cats

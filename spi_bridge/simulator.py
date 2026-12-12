@@ -15,6 +15,7 @@ import pygame
 from home_icons import ICONS, ICON_SIZE
 import emoji_table
 import cat_poses
+import cover_art
 import reader_layout as rl
 from reader_fonts import FONTS as READER_FONTS
 from lock_fonts import FONTS as LOCK_FONTS
@@ -583,6 +584,14 @@ class Simulator:
             for col in range(16):
                 if bits >> (15 - col) & 1:
                     pygame.draw.rect(self._surface, color, (x + col * scale, y + r * scale, scale, scale))
+
+    def _cover(self, n, x, y):
+        size, data = cover_art.SIZE, cover_art.COVERS[n - 1][1]
+        per_row = (size + 7) // 8
+        for r in range(size):
+            for col in range(size):
+                if data[r * per_row + col // 8] >> (7 - col % 8) & 1:
+                    self._surface.set_at((x + col, y + r), BLACK)
 
     def _cat(self, pose, x, y):
         _hour, _name, w, h, data = cat_poses.POSES[pose]
@@ -1220,8 +1229,9 @@ class Simulator:
             pygame.draw.rect(self._surface, BLACK, (x + 2, y + 2, fill, h - 4))
 
     def _draw_nowplaying(self, data):
-        # data = "state|title|artist|album|elapsed|total|volume|n/N"   state P playing, U paused, S finished
-        f = (data.split('|') + [''] * 8)[:8]
+        # data = "state|title|artist|album|elapsed|total|volume|n/N|cover"   state P playing, U paused, S finished;
+        # cover = a built-in album cover (cover_art.py), 0 or none sent = no cover
+        f = (data.split('|') + [''] * 9)[:9]
         state, title, artist, album = f[0], f[1], f[2], f[3]
         try:
             elapsed, total, volume = int(f[4]), int(f[5]), int(f[6])
@@ -1233,10 +1243,14 @@ class Simulator:
         self._text_right(pos, self.WIDTH - 28, 44, 2)
         self._line(62)
 
-        for k, line in enumerate(wrap_words(title, 28)[:3]):
-            self._text_bl(line, 28, 116 + 30 * k, 3, bold=True)
-        self._text_bl(artist, 28, 224, 2)
-        self._text_bl(album, 28, 252, 2)
+        cover = int(f[8]) if f[8].isdigit() else 0
+        has_cover = 1 <= cover <= len(cover_art.COVERS)
+        if has_cover:
+            self._cover(cover, self.WIDTH - 28 - cover_art.SIZE, 74)
+        for k, line in enumerate(wrap_words(title, 15 if has_cover else 21)[:3]):
+            self._text_bl(line, 28, 122 + 40 * k, 4, bold=True)
+        self._text_bl(artist[:30 if has_cover else 39], 28, 236, 2)
+        self._text_bl(album[:30 if has_cover else 39], 28, 262, 2)
 
         self._bar(self.BAR_X, 296, self.BAR_W, self.BAR_H, elapsed if total > 0 else 0, total if total > 0 else 1)
         self._text_bl(self._clock(elapsed) if elapsed > 0 else '0:00', 28, 344, 2)

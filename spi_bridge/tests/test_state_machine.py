@@ -146,6 +146,16 @@ class TestDemoBlinkingMark(unittest.TestCase):
         self.assertEqual([c[0][0].split('|')[6] for c in ps.call_args_list], ['', '*', '', '*'])
 
 
+class TestDemoHiddenAddress(unittest.TestCase):
+    """For filming: KYPHONE_DEMO_HIDE_ADDRESS stars out the upload page's address after its first part."""
+
+    def test_the_full_address_unless_switched_on_then_starred_after_the_first_part(self):
+        self.assertFalse(kyphone_os.DEMO_HIDE_ADDRESS)
+        self.assertEqual(kyphone_os._shown_address('192.168.5.76:8080'), '192.168.5.76:8080')
+        with patch.object(kyphone_os, 'DEMO_HIDE_ADDRESS', True):
+            self.assertEqual(kyphone_os._shown_address('192.168.5.76:8080'), '192.***.*.**:****')
+
+
 class TestActivityMark(unittest.TestCase):
     def lock_tail(self):
         with patch.object(kyphone_os, 'push_screen') as ps:
@@ -3162,7 +3172,8 @@ class TestDataDirOverride(unittest.TestCase):
             for src in ([os.path.join(here, 'kyphone_os.py'), os.path.join(here, 'version.py'),
                          os.path.join(here, 'network_control.py'), os.path.join(here, 'modem.py'),
                          os.path.join(here, 'upload_server.py'), os.path.join(here, 'emoji_table.py'),
-                         os.path.join(here, 'cat_poses.py'), os.path.join(here, 'weather.py')]
+                         os.path.join(here, 'cat_poses.py'), os.path.join(here, 'weather.py'),
+                         os.path.join(here, 'cover_art.py')]
                         + glob.glob(os.path.join(here, 'reader_*.py')) + glob.glob(os.path.join(here, 'music_*.py'))):
                 shutil.copy(src, os.path.join(tmp, 'spi_bridge', os.path.basename(src)))      # the module and what it imports
             for unset in (None, ''):                  # an empty value means "not set"

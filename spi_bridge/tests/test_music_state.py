@@ -223,7 +223,7 @@ class NowPlaying(MusicCase):
 
     def test_choosing_a_track_plays_the_album_from_there_and_shows_it(self):
         self.play_track(1)
-        self.assertEqual(self.last, 'NOWPLAYING|P|Second|Artist A|Album One|0|10|%d|2/3' % music_player.DEFAULT_VOLUME)
+        self.assertEqual(self.last, 'NOWPLAYING|P|Second|Artist A|Album One|0|10|%d|2/3|0' % music_player.DEFAULT_VOLUME)
         player = kyphone_os._music.player
         self.assertEqual([os.path.basename(p) for p in player.loaded], ['02 Second.wav'])
 

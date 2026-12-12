@@ -163,8 +163,8 @@ class FirmwareFrames(unittest.TestCase):
         self.assertNotEqual(seen['P'][1], seen['U'][1])                                      # II versus >
         self.assertEqual(seen['U'][1], seen['S'][1])                                         # paused and finished both offer >
         long = self.frame(now('P', 'Word ' * 11))
-        self.assertGreater(self.ink_box(long, 20, 160, 580, 186), 20)                        # a third title line
-        self.assertEqual(self.ink_box(long, 0, 190, 600, 205), 0)                            # and a gap before the artist
+        self.assertGreater(self.ink_box(long, 20, 176, 580, 200), 20)                        # a third title line (textSize 4)
+        self.assertEqual(self.ink_box(long, 0, 205, 600, 218), 0)                            # and a gap before the artist
 
     def ink_box(self, f, x0, y0, x1, y1):
         return sum(1 for x in range(x0, x1) for y in range(y0, y1) if self.ink(f, x, y))

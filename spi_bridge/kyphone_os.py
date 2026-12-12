@@ -51,6 +51,7 @@ import upload_server
 import version
 import emoji_table
 import cat_poses
+import cover_art
 import weather
 
 VERSION = version.VERSION
@@ -3404,7 +3405,8 @@ def _now_command(now):
     t = now.track
     return "|".join(["NOWPLAYING", {'playing': 'P', 'paused': 'U'}.get(now.state, 'S'),
                      sanitize(t.title)[:NOW_TITLE_MAX], sanitize(t.artist)[:NOW_LINE_MAX], sanitize(t.album)[:NOW_LINE_MAX],
-                     str(int(now.position)), str(int(now.duration or 0)), str(now.volume), f"{now.index + 1}/{now.count}"])
+                     str(int(now.position)), str(int(now.duration or 0)), str(now.volume), f"{now.index + 1}/{now.count}",
+                     str(cover_art.cover_for(t.artist))])     # a built-in album cover (tools/make_covers.py), 0 = none
 
 
 def push_nowplaying():
@@ -3882,11 +3884,23 @@ def _open_upload():
     push_upload()
 
 
+# For filming only (Kyle, 2026-12-12): KYPHONE_DEMO_HIDE_ADDRESS=1 shows the upload page's address with every digit
+# after the first part starred out (192.***.*.**:****), so a video does not show it. Unset: the full address.
+DEMO_HIDE_ADDRESS = bool(os.environ.get('KYPHONE_DEMO_HIDE_ADDRESS'))
+
+
+def _shown_address(addr):
+    if not DEMO_HIDE_ADDRESS:
+        return addr
+    first, _, rest = addr.partition('.')
+    return first + '.' + re.sub(r'[0-9]', '*', rest) if rest else re.sub(r'[0-9]', '*', addr)
+
+
 def push_upload():
     with state['lock']:
         addr, code = state['upload_addr'], state['upload_code']
         shown = [sanitize(x)[:30] for x in state['upload_log'][-UPLOAD_SHOWN:]]
-    push_screen(f"UPLOAD|{addr}|{code}|" + '\xb7'.join(shown))
+    push_screen(f"UPLOAD|{_shown_address(addr)}|{code}|" + '\xb7'.join(shown))
 
 
 def _upload_event(text):

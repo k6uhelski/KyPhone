@@ -315,10 +315,12 @@ class SimPlayer:
 def audio_config(env=None):
     """How to reach the headphone jack, from the environment (with the Radxa Rock 3A's values as the defaults):
     KYPHONE_AUDIO_DEVICE (ALSA device; 'fake' = a silent output that keeps time), KYPHONE_AUDIO_CARD, KYPHONE_AUDIO_PATH (the codec's Playback Path; '' to leave it
-    alone), KYPHONE_AUDIO_CEILING (percent for the codec's Headphone control; '' to leave it alone)."""
+    alone), KYPHONE_AUDIO_CEILING (percent for the codec's Headphone control; '' to leave it alone).
+    The codec is named, never numbered: its card number changes from one start to the next (2026-12-12: it came up
+    as card 0, card 1 was HDMI, and the music played to the empty HDMI port)."""
     env = os.environ if env is None else env
-    return {'device': env.get('KYPHONE_AUDIO_DEVICE', 'plughw:1,0'),
-            'card': env.get('KYPHONE_AUDIO_CARD', '1'),
+    return {'device': env.get('KYPHONE_AUDIO_DEVICE', 'plughw:CARD=rockchiprk809,DEV=0'),
+            'card': env.get('KYPHONE_AUDIO_CARD', 'rockchiprk809'),
             'path': env.get('KYPHONE_AUDIO_PATH', 'HP'),
             'ceiling': env.get('KYPHONE_AUDIO_CEILING', '')}
 
@@ -365,7 +367,9 @@ class GstPlayer:
         if self._play is None or sink is None:
             raise PlayerError('NO AUDIO SYSTEM (missing GStreamer parts)')
         self._play.set_property('audio-sink', sink)
-        self._play.set_property('flags', 0x2)               # audio only
+        # Audio only (0x2) and playbin's own volume (soft volume, 0x10): with 0x2 alone the volume property did nothing
+        # on the phone (found 2026-12-12: the screen showed the new level, the sound never changed).
+        self._play.set_property('flags', 0x2 | 0x10)
         bus = self._play.get_bus()
         bus.add_signal_watch()
         bus.connect('message::eos', self._on_eos)
