@@ -7,7 +7,7 @@ for every key press. Runs in a daemon thread so it doesn't block the app.
 Keycodes sent to on_key():
   Navigation : KEY_UP / KEY_DOWN / KEY_LEFT / KEY_RIGHT / KEY_ENTER /
                KEY_BACKSPACE / KEY_ESC / KEY_TAB, and from the coloured buttons KEY_HOME / KEY_LOCK
-  Power      : KEY_POWER, once the red 0 key has been held for HOLD_SECONDS (a tap still types 0)
+  Power      : KEY_POWER, once the red circle button has been held for HOLD_SECONDS (a tap still locks)
   Printable  : CHAR:<character>   e.g. CHAR:a  CHAR:+  CHAR:
 
 Install dependency on Radxa:
@@ -37,9 +37,10 @@ BUTTON_KEYS = {
 }
 
 # Keys that mean something more when held: the keycode -> what is sent once it has been held for HOLD_SECONDS
-# (Kyle, 2026-11-23: holding the red 0 key turns the phone off). The press itself still does what it always did.
+# (Kyle, 2026-12-13: holding the red circle asks to turn the phone off; it was the red 0 key, unconfirmed, until 0.13.0).
+# The press itself still does what it always did (the circle shows the lock screen).
 HOLD_KEYS = {
-    'KEY_0': 'KEY_POWER',
+    'KEY_CAPSLOCK': 'KEY_POWER',    # circle
 }
 HOLD_SECONDS = 3.0
 

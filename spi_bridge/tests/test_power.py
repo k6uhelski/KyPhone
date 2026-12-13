@@ -1,9 +1,9 @@
 """
-test_power.py — turning the phone off by holding the red 0 key (Kyle, 2026-11-23).
+test_power.py — turning the phone off by holding the red circle button (Kyle, 2026-12-13; the red 0 key until 0.13.0).
 
-input_handler.HoldWatcher sends KEY_POWER once the key has been held for HOLD_SECONDS (a tap still types 0);
-kyphone_os then saves what is open, leaves a screen saying the phone is off and how to turn it on, and shuts the small
-computer down. Nothing here shuts anything down: the command is replaced by a recorder.
+input_handler.HoldWatcher sends KEY_POWER once the button has been held for HOLD_SECONDS (a tap still locks);
+kyphone_os asks TURN KYPHONE OFF? (opening on CANCEL) and on TURN OFF saves what is open, leaves a screen saying the
+phone is off and how to turn it on, and shuts the small computer down. Nothing here shuts anything down: the command is replaced by a recorder.
 
     KYPHONE_DATA_DIR=$(mktemp -d) python3 -m pytest spi_bridge/tests/test_power.py -v
 """
@@ -60,26 +60,26 @@ class TestHoldingTheKey(unittest.TestCase):
         self.w = input_handler.HoldWatcher(self.sent.append, timer=FakeTimer)
 
     def test_held_for_three_seconds_it_sends_power_once(self):
-        self.w.down('KEY_0')
+        self.w.down('KEY_CAPSLOCK')
         self.assertEqual(FakeTimer.made[0].seconds, input_handler.HOLD_SECONDS)
         self.assertEqual(input_handler.HOLD_SECONDS, 3.0)
-        self.w.down('KEY_0')                                  # the keyboard repeating the press: still one timer
+        self.w.down('KEY_CAPSLOCK')                                  # the keyboard repeating the press: still one timer
         self.assertEqual(len(FakeTimer.made), 1)
         FakeTimer.made[0].elapse()
         self.assertEqual(self.sent, ['KEY_POWER'])
-        self.w.up('KEY_0')                                    # letting go afterwards changes nothing
+        self.w.up('KEY_CAPSLOCK')                                    # letting go afterwards changes nothing
         self.assertEqual(self.sent, ['KEY_POWER'])
 
     def test_a_tap_or_a_short_hold_sends_nothing_extra(self):
-        self.w.down('KEY_0')
-        self.w.up('KEY_0')                                    # released before the time is up
+        self.w.down('KEY_CAPSLOCK')
+        self.w.up('KEY_CAPSLOCK')                                    # released before the time is up
         FakeTimer.made[0].elapse()
         self.assertEqual(self.sent, [])
-        self.w.down('KEY_0')                                  # and a new hold starts its own count
+        self.w.down('KEY_CAPSLOCK')                                  # and a new hold starts its own count
         self.assertEqual(len(FakeTimer.made), 2)
 
     def test_other_keys_never_count_as_a_hold(self):
-        for key in ('KEY_1', 'KEY_A', 'KEY_ENTER', 'KEY_CAPSLOCK'):
+        for key in ('KEY_0', 'KEY_A', 'KEY_ENTER', 'KEY_BACK'):
             self.w.down(key)
         self.assertEqual(FakeTimer.made, [])
 
@@ -92,34 +92,51 @@ class TestTurningOff(unittest.TestCase):
         patch.object(kyphone_os.subprocess, 'run', lambda cmd, **kw: self.ran.append(cmd)).start()
         patch.object(kyphone_os, '_run_async', self.waiting.append).start()
         patch.object(kyphone_os.time, 'sleep', lambda s: None).start()
-        kyphone_os.state['screen'] = 'home'
+        kyphone_os.state['screen'] = 'lock'
 
-    def test_it_says_it_is_off_then_shuts_down(self):
+    def wire(self):
+        return self.ps.call_args[0][0]
+
+    def test_holding_asks_first_and_opens_on_cancel(self):
+        kyphone_os.handle_key('KEY_POWER')
+        self.assertEqual(kyphone_os.state['screen'], 'confirm')
+        self.assertTrue(self.wire().startswith('CONFIRM|TURN OFF|TURN KYPHONE OFF?'))
+        self.assertTrue(self.wire().endswith('|TURN OFF|CANCEL|K'))                       # CANCEL selected
+        kyphone_os.handle_key('KEY_ENTER')                                                  # Enter on CANCEL
+        self.assertEqual(kyphone_os.state['screen'], 'lock')
+        kyphone_os.handle_key('KEY_POWER')
+        kyphone_os.handle_key('KEY_ESC')                                                    # Esc cancels too
+        self.assertEqual(kyphone_os.state['screen'], 'lock')
+        self.assertEqual((self.ran, self.waiting), ([], []))
+
+    def test_turn_off_says_it_is_off_then_shuts_down(self):
         with patch.object(kyphone_os, 'SIM_MODE', False):
             kyphone_os.handle_key('KEY_POWER')
-        wire = self.ps.call_args[0][0]
-        self.assertEqual(wire, 'STUB|KYPHONE IS OFF|TO TURN IT ON, UNPLUG ITS POWER AND PLUG IT BACK IN.')
+            kyphone_os.handle_key('KEY_LEFT')
+            kyphone_os.handle_key('KEY_ENTER')
+        self.assertEqual(self.wire(), 'STUB|KYPHONE IS OFF|TO TURN IT ON, UNPLUG ITS POWER AND PLUG IT BACK IN.')
         self.assertEqual(self.ran, [])                         # not before the screen has had time to draw
         self.waiting.pop()()
         self.assertEqual(self.ran, [['systemctl', 'poweroff']])
 
-    def test_a_note_being_written_is_saved_first(self):
-        with patch.object(kyphone_os, 'SIM_MODE', False), patch.object(kyphone_os, '_close_note') as close:
-            kyphone_os.state['screen'] = 'note'
-            kyphone_os.handle_key('KEY_POWER')
-        close.assert_called_once()
+    def test_holding_again_while_asked_changes_nothing(self):
+        kyphone_os.handle_key('KEY_POWER')
+        kyphone_os.handle_key('KEY_LEFT')
+        kyphone_os.handle_key('KEY_POWER')
+        self.assertEqual(kyphone_os.state['confirm_sel'], 'go')
 
     def test_a_call_is_left_alone(self):
         for screen in ('outgoing', 'incoming', 'in_call'):
             kyphone_os.state['screen'] = screen
-            with patch.object(kyphone_os, 'SIM_MODE', False):
-                kyphone_os.handle_key('KEY_POWER')
+            kyphone_os.handle_key('KEY_POWER')
             self.assertEqual(kyphone_os.state['screen'], screen)
         self.assertEqual((self.ran, self.waiting), ([], []))
 
     def test_the_emulator_never_shuts_the_computer_down(self):
         kyphone_os.handle_key('KEY_POWER')                     # the tests run as the emulator (--sim)
-        self.assertTrue(self.ps.call_args[0][0].startswith('STUB|KYPHONE IS OFF'))
+        kyphone_os.handle_key('KEY_LEFT')
+        kyphone_os.handle_key('KEY_ENTER')
+        self.assertTrue(self.wire().startswith('STUB|KYPHONE IS OFF'))
         self.assertEqual((self.ran, self.waiting), ([], []))
 
 

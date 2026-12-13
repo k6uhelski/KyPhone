@@ -357,6 +357,7 @@ state = {
     'compose_send_sel': False,      # SEND button selected
     'confirm_kind':     'discard_message',   # 'discard_message' | 'delete_contact' | 'forget_wifi' | 'bt_device' | 'delete_note'
     'confirm_sel':      'keep',     # 'keep' (the safe, right-hand default) | 'go' (the destructive one)
+    'power_return':     'lock',     # where CANCEL on TURN KYPHONE OFF? goes back to
     'stub_key':         '',
     'stub_return':      'home',     # screen to return to on Esc/Enter
     'stub_text':        None,       # (title, body) for a stop alert; None = STUB_INFO[stub_key]
@@ -1276,6 +1277,9 @@ def push_confirm():
     elif kind == 'delete_note':
         title, body = 'NOTE', 'DELETE THIS NOTE? IT CANNOT BE BROUGHT BACK.'
         go, keep = 'DELETE', 'KEEP NOTE'
+    elif kind == 'power_off':
+        title, body = 'TURN OFF', 'TURN KYPHONE OFF? TO TURN IT ON AGAIN, UNPLUG ITS POWER AND PLUG IT BACK IN.'
+        go, keep = 'TURN OFF', 'CANCEL'
     elif kind == 'delete_contact':
         name = sanitize(dispname(CONTACTS[eidx])).upper() if eidx is not None and 0 <= eidx < len(CONTACTS) else ''
         title = 'DELETE CONTACT'
@@ -1480,7 +1484,7 @@ def handle_key(keycode):
         return    # the panel cannot draw it (or it is a field separator): ignored, silently
 
     if keycode == 'KEY_POWER':
-        _power_off(screen)
+        _ask_power_off(screen)
         return
 
     if keycode in ('KEY_HOME', 'KEY_LOCK'):
@@ -1585,10 +1589,25 @@ def handle_key(keycode):
 POWER_OFF_DRAW_SECONDS = 3      # time for the "off" screen to reach the panel before the power goes
 
 
+def _ask_power_off(screen):
+    """The red circle held (input_handler.HOLD_KEYS; Kyle, 2026-12-13): TURN KYPHONE OFF? on the confirmation screen,
+    opening on CANCEL; TURN OFF (Left, Enter) calls _power_off. Ignored during a call, and while already asking."""
+    with state['lock']:
+        asking = screen == 'confirm' and state['confirm_kind'] == 'power_off'
+    if asking or screen in ('outgoing', 'incoming', 'in_call'):
+        return
+    with state['lock']:
+        state['power_return'] = screen
+        state['screen']       = 'confirm'
+        state['confirm_kind'] = 'power_off'
+        state['confirm_sel']  = 'keep'
+    push_confirm()
+
+
 def _power_off(screen):
-    """The red 0 key held (input_handler.HOLD_KEYS; Kyle, 2026-11-23): save what is open, leave a screen that says the
-    phone is off and how to turn it on (the e-ink keeps it with no power), then shut the small computer down. A call
-    owns the screen, so it is ignored during one, like the coloured buttons. In the emulator nothing shuts down."""
+    """Save what is open, leave a screen that says the phone is off and how to turn it on (the e-ink keeps it with no
+    power), then shut the small computer down. A call owns the screen, so it is ignored during one, like the coloured
+    buttons. In the emulator nothing shuts down."""
     if screen in ('outgoing', 'incoming', 'in_call'):
         return
     if screen == 'note':
@@ -2104,7 +2123,7 @@ def _cancel_confirm():
     with state['lock']:
         kind   = state['confirm_kind']
         target = {'discard_message': 'compose', 'forget_wifi': 'wifi', 'bt_device': 'bluetooth',
-                  'delete_note': 'note'}.get(kind, 'contact_edit')
+                  'delete_note': 'note', 'power_off': state.get('power_return') or 'lock'}.get(kind, 'contact_edit')
         state['screen']      = target
         state['confirm_sel'] = 'keep'
     _push_for_screen(target)
@@ -2160,6 +2179,8 @@ def _from_confirm(keycode):
             _delete_note()
         elif kind == 'delete_contact':
             _delete_contact()
+        elif kind == 'power_off':
+            _power_off('confirm')
         else:
             with state['lock']:
                 state['screen']             = 'texts_list'
