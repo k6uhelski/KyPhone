@@ -330,7 +330,7 @@ ALERTS = {
 # --- State ---
 # The order is Kyle's (2026-09-19): texts, calls, books, music, address book. The design
 # handoff had CONTACTS third; only the first three rows are on screen on first view.
-HOME_MENU = ['TEXT', 'CALL', 'READ', 'LISTEN', 'CONTACTS', 'NOTES', 'SETTINGS']
+HOME_MENU = ['TEXT', 'CALL', 'READ', 'LISTEN', 'NOTES', 'CONTACTS', 'SETTINGS']
 
 # How the home menu looks: pixel icons (the design's default), icons with their
 # words, or words only. Set KYPHONE_HOME_STYLE=icons|both|words; the renderer draws

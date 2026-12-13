@@ -501,7 +501,7 @@ class Simulator:
                 else:
                     i += 1
 
-    HOME_MENU = ['TEXT', 'CALL', 'READ', 'LISTEN', 'CONTACTS', 'NOTES', 'SETTINGS']   # must match kyphone_os.HOME_MENU (a test asserts it)
+    HOME_MENU = ['TEXT', 'CALL', 'READ', 'LISTEN', 'NOTES', 'CONTACTS', 'SETTINGS']   # must match kyphone_os.HOME_MENU (a test asserts it)
 
     def _draw_status_group(self, fg, bg, mid_y, bars=3):
         """Battery block + percentage + 4-bar signal staircase, right-aligned

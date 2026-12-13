@@ -312,7 +312,7 @@ class SimulatorPixels(unittest.TestCase):
     def test_the_last_two_rows_scroll_into_view_with_their_own_icons(self):
         # music (LISTEN) and the address book (CONTACTS) sit below the fold; once selected they ride the bottom of
         # the view, 504px down (top of the row 465 + 39).
-        for index, name in ((3, 'LISTEN'), (4, 'CONTACTS')):
+        for index, name in ((3, 'LISTEN'), (5, 'CONTACTS')):
             self.draw('HOME2|12:44 PM|%d|0|I' % index)
             self.assertTrue(self.icon_matches(name, 272, 504, selected=True), name)
 
@@ -380,10 +380,10 @@ class HomeIconsMatchTheDesign(unittest.TestCase):
         import make_icons
         from home_icons import MENU_ORDER
         self.assertEqual(MENU_ORDER, make_icons.ORDER)
-        self.assertEqual(MENU_ORDER, ['TEXT', 'CALL', 'READ', 'LISTEN', 'CONTACTS', 'NOTES', 'SETTINGS'])
+        self.assertEqual(MENU_ORDER, ['TEXT', 'CALL', 'READ', 'LISTEN', 'NOTES', 'CONTACTS', 'SETTINGS'])
         with open(os.path.join(os.path.dirname(__file__), '..', 'Inkplate_SPI_Peripheral', 'ui_screens.h')) as f:
             src = f.read()
-        self.assertIn('{"TEXT", "CALL", "READ", "LISTEN", "CONTACTS", "NOTES", "SETTINGS"}', src)
+        self.assertIn('{"TEXT", "CALL", "READ", "LISTEN", "NOTES", "CONTACTS", "SETTINGS"}', src)
 
     def test_every_icon_is_56_rows_of_56_bits_with_ink(self):
         from home_icons import ICONS

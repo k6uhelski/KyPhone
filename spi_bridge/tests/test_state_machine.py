@@ -2399,9 +2399,9 @@ class TestHomeMenuOrder(unittest.TestCase):
     ROW = staticmethod(lambda name: kyphone_os.HOME_MENU.index(name))
 
     def test_the_order_is_texts_calls_books_music_address_book_settings(self):
-        # Kyle's order (2026-09-19; SETTINGS added 2026-09-22, NOTES 2026-09-25). The design handoff had
-        # CONTACTS third; that reordering is deliberate.
-        self.assertEqual(kyphone_os.HOME_MENU, ['TEXT', 'CALL', 'READ', 'LISTEN', 'CONTACTS', 'NOTES', 'SETTINGS'])
+        # Kyle's order (2026-09-19; SETTINGS added 2026-09-22, NOTES 2026-09-25 and moved above CONTACTS 2026-12-12).
+        # The design handoff had CONTACTS third; that reordering is deliberate.
+        self.assertEqual(kyphone_os.HOME_MENU, ['TEXT', 'CALL', 'READ', 'LISTEN', 'NOTES', 'CONTACTS', 'SETTINGS'])
 
     def test_each_row_opens_its_screen(self):
         self.enter_row(self.ROW('TEXT'));  self.assertEqual(kyphone_os.state['screen'], 'texts_list')
@@ -2450,7 +2450,7 @@ class TestHomeMenuOrder(unittest.TestCase):
             for _ in range(8):
                 kyphone_os.handle_key('KEY_DOWN')
                 seen.append(kyphone_os.HOME_MENU[kyphone_os.state['home_index']])
-        self.assertEqual(seen, ['CALL', 'READ', 'LISTEN', 'CONTACTS', 'NOTES', 'SETTINGS', 'SETTINGS', 'SETTINGS'])
+        self.assertEqual(seen, ['CALL', 'READ', 'LISTEN', 'NOTES', 'CONTACTS', 'SETTINGS', 'SETTINGS', 'SETTINGS'])
 
 class TestNotes(unittest.TestCase):
     def setUp(self):

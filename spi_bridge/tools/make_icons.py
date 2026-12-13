@@ -38,7 +38,7 @@ ICONS = {
     # A page with a folded corner and three lines (an original glyph, drawn in the same rectilinear style).
     'NOTES':    "M4 2h12v2H4zm12 0h2v2h-2zm2 2h2v2h-2zM2 4h2v16H2zm18 2h2v14h-2zM4 20h16v2H4zM6 8h8v2H6zm0 4h12v2H6zm0 4h10v2H6z",
 }
-ORDER = ['TEXT', 'CALL', 'READ', 'LISTEN', 'CONTACTS', 'NOTES', 'SETTINGS']      # the home menu order
+ORDER = ['TEXT', 'CALL', 'READ', 'LISTEN', 'NOTES', 'CONTACTS', 'SETTINGS']      # the home menu order
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT_H = os.path.join(HERE, '..', 'Inkplate_SPI_Peripheral', 'ui_icons.h')

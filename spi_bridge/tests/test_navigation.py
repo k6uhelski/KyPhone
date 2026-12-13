@@ -121,8 +121,8 @@ MAP = [
     row('home', ['KEY_DOWN', 'KEY_ENTER'], 'calls_list', 'Enter on CALL opens the call list'),
     row('home', ['KEY_DOWN'] * 2 + ['KEY_ENTER'], 'library', 'Enter on READ opens the books'),
     row('home', ['KEY_DOWN'] * 3 + ['KEY_ENTER'], 'music', 'Enter on LISTEN opens the albums'),
-    row('home', ['KEY_DOWN'] * 4 + ['KEY_ENTER'], 'contacts_pick', 'Enter on CONTACTS opens the address book'),
-    row('home', ['KEY_DOWN'] * 5 + ['KEY_ENTER'], 'notes_list', 'Enter on NOTES opens the notes'),
+    row('home', ['KEY_DOWN'] * 4 + ['KEY_ENTER'], 'notes_list', 'Enter on NOTES opens the notes'),
+    row('home', ['KEY_DOWN'] * 5 + ['KEY_ENTER'], 'contacts_pick', 'Enter on CONTACTS opens the address book'),
     row('home', ['KEY_DOWN'] * 6 + ['KEY_ENTER'], 'settings', 'Enter on SETTINGS opens Settings'),
     row('home', 'KEY_ENTER', 'texts_list', 'Enter on TEXT opens the texts'),
 
@@ -201,7 +201,7 @@ MAP = [
         is_('compose_to', '')),
 
     # ── contacts ──
-    row('contacts_pick', 'KEY_ESC', 'home', 'Esc on the address book goes home, on CONTACTS', is_('home_index', 4)),
+    row('contacts_pick', 'KEY_ESC', 'home', 'Esc on the address book goes home, on CONTACTS', is_('home_index', 5)),
     row('contacts_pick', 'CHAR:q', 'contacts_pick', 'Q in the address book is a letter (it searches)',
         is_('contacts_query', 'q')),
     row('contacts_pick', 'KEY_UP', 'contacts_pick', 'Up from the first contact selects the header back <',
@@ -321,7 +321,7 @@ MAP = [
     row('nowplaying', ['KEY_RIGHT'] * 4, 'nowplaying', 'Right at the last track redraws and stays', wire_starts('NOWPLAYING|P|Blue')),
 
     # ── notes ──
-    row('notes_list', 'KEY_ESC', 'home', 'Esc on the notes goes home, on NOTES', is_('home_index', 5)),
+    row('notes_list', 'KEY_ESC', 'home', 'Esc on the notes goes home, on NOTES', is_('home_index', 4)),
     row('notes_list', 'KEY_ENTER', 'note', 'Enter opens a note'),
     row('notes_list', 'CHAR:+', 'note', 'The + key starts a new note', is_('note_idx', None)),
     row('notes_list', ['KEY_UP', 'KEY_ENTER'], 'home', 'Up to the header <, Enter goes home'),

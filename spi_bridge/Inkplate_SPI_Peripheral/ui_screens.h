@@ -267,7 +267,7 @@ static void ui_home(char* data) {
 
     // TEXT, CALL, READ, LISTEN, CONTACTS, SETTINGS — the first three are on screen
     // on first view. Must match kyphone_os.HOME_MENU (and tools/make_icons.py ORDER).
-    static const char* labels[] = {"TEXT", "CALL", "READ", "LISTEN", "CONTACTS", "NOTES", "SETTINGS"};
+    static const char* labels[] = {"TEXT", "CALL", "READ", "LISTEN", "NOTES", "CONTACTS", "SETTINGS"};
     const int n_rows = 7, row_h = 135, view_top = header_h + 2, view_h = 600 - view_top;
     int shift = ((home_index > 0 ? home_index : 0) + 1) * row_h - view_h;
     if (shift < 0) shift = 0;

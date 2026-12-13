@@ -74,8 +74,8 @@ Part 1 is what only the real phone can show. Part 2 is the navigation the tests 
 - [ ] Down, Enter: Enter on CALL opens the call list.
 - [ ] Down x2, Enter: Enter on READ opens the books.
 - [ ] Down x3, Enter: Enter on LISTEN opens the albums.
-- [ ] Down x4, Enter: Enter on CONTACTS opens the address book.
-- [ ] Down x5, Enter: Enter on NOTES opens the notes.
+- [ ] Down x4, Enter: Enter on NOTES opens the notes.
+- [ ] Down x5, Enter: Enter on CONTACTS opens the address book.
 - [ ] Down x6, Enter: Enter on SETTINGS opens Settings.
 - [ ] Enter: Enter on TEXT opens the texts.
 
